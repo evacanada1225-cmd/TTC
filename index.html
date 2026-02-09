@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Public Markets Analytics</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --teal: #9FD7CD;
+            --yellow-green: #E3EA7A;
+            --red: #E02826;
+            --dark-red: #7A1426;
+            --darker-red: #5B0F1E;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f8f9fa;
+            color: #000000;
+            line-height: 1.6;
+        }
+
+        /* ── Header ── */
+        .header {
+            background: linear-gradient(135deg, #5B0F1E 0%, #7A1426 50%, #E02826 100%);
+            color: #FFFFFF;
+            padding: 28px 40px 16px;
+        }
+        .header h1 { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.02em; }
+        .header .subtitle { font-size: 0.9rem; opacity: 0.85; margin-top: 4px; }
+
+        .container { max-width: 1360px; margin: 0 auto; padding: 24px 40px 60px; }
+
+        /* ── KPI Cards ── */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+        .kpi-card {
+            background: #FFFFFF;
+            border-radius: 10px;
+            padding: 20px 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border-left: 4px solid #E0E0E0;
+        }
+        .kpi-card.accent { border-left-color: #E02826; }
+        .kpi-card.positive-accent { border-left-color: #10B981; }
+        .kpi-card.negative-accent { border-left-color: #EF4444; }
+        .kpi-label { font-size: 0.78rem; color: #666666; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+        .kpi-value { font-size: 1.7rem; font-weight: 700; margin: 4px 0 2px; }
+        .kpi-sub { font-size: 0.8rem; color: #666666; }
+
+        /* ── Sections ── */
+        .section {
+            background: #FFFFFF;
+            border-radius: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+        .section-header {
+            padding: 14px 24px;
+            font-weight: 600;
+            font-size: 1.05rem;
+            border-bottom: 2px solid #E02826;
+            background: #FFFFFF;
+        }
+        .section-body {
+            padding: 20px 24px;
+        }
+        .section-body.grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .section-body.grid-1 {
+            display: grid;
+            grid-template-columns: 1fr;
+        }
+        .section-note {
+            padding: 12px 24px;
+            background: #F5F5F5;
+            font-size: 0.82rem;
+            color: #666666;
+            border-top: 1px solid #E0E0E0;
+        }
+
+        /* ── Cards inside sections ── */
+        .card {
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            padding: 16px;
+            background: #FFFFFF;
+        }
+        .card-title {
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+            color: #000000;
+        }
+
+        /* ── Tables ── */
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        table th {
+            background: #F5F5F5;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #7A1426;
+            font-size: 0.82rem;
+        }
+        table td { padding: 8px 12px; border-bottom: 1px solid #eee; }
+        table tr:hover { background: #fafafa; }
+        .subtotal-row { font-weight: 600; background: #F5F5F5; }
+        .subtotal-row td { border-top: 1px solid #E0E0E0; }
+        .total-row { font-weight: 600; background: #F5F5F5; }
+        .total-row td { border-top: 2px solid #7A1426; }
+        .positive { color: #10B981; }
+        .negative { color: #EF4444; }
+        sup { font-size: 0.65em; }
+
+        .footnotes {
+            font-size: 0.78rem;
+            color: #666666;
+            padding: 8px 0 0;
+            margin-top: 8px;
+            border-top: 1px solid #eee;
+        }
+        .footnotes p { margin: 2px 0; }
+
+        /* ── Footer ── */
+        .footer {
+            text-align: center;
+            padding: 24px 40px;
+            font-size: 0.8rem;
+            color: #666666;
+            border-top: 1px solid #E0E0E0;
+            background: #FFFFFF;
+        }
+
+        @media (max-width: 1200px) {
+            .section-body.grid-2 { grid-template-columns: 1fr; }
+            .kpi-row { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 768px) {
+            .kpi-row { grid-template-columns: 1fr; }
+            .container { padding: 16px 20px 40px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+    <h1>Public Markets Analytics</h1>
+    <p class="subtitle">Performance Attribution Dashboard &nbsp;|&nbsp; Period: 2025-01-01 to 2025-01-31 &nbsp;|&nbsp; Currency: CAD</p>
+</div>
+
+<div class="container">
+
+    <!-- KPI Cards -->
+    <div class="kpi-row">
+        <div class="kpi-card accent">
+            <div class="kpi-label">Portfolio Return</div>
+            <div class="kpi-value positive">+0.62%</div>
+            <div class="kpi-sub">$+4.1B CAD</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Benchmark Return</div>
+            <div class="kpi-value">-0.39%</div>
+            <div class="kpi-sub">Policy Portfolio</div>
+        </div>
+        <div class="kpi-card positive-accent">
+            <div class="kpi-label">Active Return</div>
+            <div class="kpi-value positive">+100.7 bps</div>
+            <div class="kpi-sub">+1.01%</div>
+        </div>
+        <div class="kpi-card negative-accent">
+            <div class="kpi-label">Controls Status</div>
+            <div class="kpi-value negative">WARN</div>
+            <div class="kpi-sub">5/6 checks passed</div>
+        </div>
+    </div>
+
+    <!-- Performance Summary -->
+    <div class="section">
+        <div class="section-header">Performance Summary</div>
+        <div class="section-body grid-2">
+            <div>
+                <div class="card" style="margin-bottom:16px;">
+                    <div class="card-title">Historical Performance (12 Months)</div>
+                    <div id="chart-performance-trend" style="height:320px;"></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Asset Allocation Overview</div>
+                    <div id="chart-public-private" style="height:380px;"></div>
+                    <div style="font-size:0.78rem; color:#666666; margin-top:6px;">
+                        Gross: 105% | Leverage: -5% | Net: 100%
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">Asset Class Performance</div>
+                <div style="overflow-x:auto;">
+                <table>
+                    <thead><tr>
+                        <th>Asset Class</th>
+                        <th style="text-align:right;">Weight</th>
+                        <th style="text-align:right;">Benchmark Weight</th>
+                        <th style="text-align:right;">Return</th>
+                        <th style="text-align:right;">Benchmark</th>
+                        <th style="text-align:right;">Active</th>
+                    </tr></thead>
+                    <tbody><tr>
+            <td>Public DM Equity</td>
+            <td style="text-align:right;">17%</td>
+            <td style="text-align:right;">18%</td>
+            <td style="text-align:right;" class="negative">-0.39%</td>
+            <td style="text-align:right;">+3.96%</td>
+            <td style="text-align:right;" class="negative">-4.35%</td>
+        </tr><tr>
+            <td>Public EM Equity</td>
+            <td style="text-align:right;">6%</td>
+            <td style="text-align:right;">5%</td>
+            <td style="text-align:right;" class="negative">-2.26%</td>
+            <td style="text-align:right;">-10.79%</td>
+            <td style="text-align:right;" class="positive">+8.53%</td>
+        </tr><tr>
+            <td>Hedge Funds</td>
+            <td style="text-align:right;">8%</td>
+            <td style="text-align:right;">8%</td>
+            <td style="text-align:right;" class="positive">+0.96%</td>
+            <td style="text-align:right;">-1.40%</td>
+            <td style="text-align:right;" class="positive">+2.36%</td>
+        </tr><tr>
+            <td>Long Bonds</td>
+            <td style="text-align:right;">10%</td>
+            <td style="text-align:right;">10%</td>
+            <td style="text-align:right;" class="positive">+0.10%</td>
+            <td style="text-align:right;">+2.00%</td>
+            <td style="text-align:right;" class="negative">-1.90%</td>
+        </tr><tr>
+            <td>Universe Bonds</td>
+            <td style="text-align:right;">7%</td>
+            <td style="text-align:right;">8%</td>
+            <td style="text-align:right;" class="positive">+0.05%</td>
+            <td style="text-align:right;">+0.46%</td>
+            <td style="text-align:right;" class="negative">-0.41%</td>
+        </tr><tr>
+            <td>Corporate Bonds</td>
+            <td style="text-align:right;">11%</td>
+            <td style="text-align:right;">10%</td>
+            <td style="text-align:right;" class="positive">+3.15%</td>
+            <td style="text-align:right;">+1.07%</td>
+            <td style="text-align:right;" class="positive">+2.08%</td>
+        </tr><tr>
+            <td>Multi-Asset Credit</td>
+            <td style="text-align:right;">5%</td>
+            <td style="text-align:right;">5%</td>
+            <td style="text-align:right;" class="negative">-3.89%</td>
+            <td style="text-align:right;">+0.73%</td>
+            <td style="text-align:right;" class="negative">-4.62%</td>
+        </tr><tr class="subtotal-row">
+        <td>Sub Total — Public Market</td>
+        <td style="text-align:right;">64%</td>
+        <td style="text-align:right;">64%</td>
+        <td style="text-align:right;" class="positive">+0.04%</td>
+        <td style="text-align:right;">+0.30%</td>
+        <td style="text-align:right;" class="negative">-0.26%</td>
+    </tr><tr>
+            <td>Private Equity</td>
+            <td style="text-align:right;">10%</td>
+            <td style="text-align:right;">10%</td>
+            <td style="text-align:right;" class="positive">+4.52%</td>
+            <td style="text-align:right;">-7.98%</td>
+            <td style="text-align:right;" class="positive">+12.50%</td>
+        </tr><tr>
+            <td>Private Credit</td>
+            <td style="text-align:right;">7%</td>
+            <td style="text-align:right;">7%</td>
+            <td style="text-align:right;" class="positive">+3.43%</td>
+            <td style="text-align:right;">+2.16%</td>
+            <td style="text-align:right;" class="positive">+1.27%</td>
+        </tr><tr>
+            <td>Real Estate</td>
+            <td style="text-align:right;">12%</td>
+            <td style="text-align:right;">12%</td>
+            <td style="text-align:right;" class="negative">-0.35%</td>
+            <td style="text-align:right;">-2.14%</td>
+            <td style="text-align:right;" class="positive">+1.79%</td>
+        </tr><tr>
+            <td>Infrastructure</td>
+            <td style="text-align:right;">12%</td>
+            <td style="text-align:right;">12%</td>
+            <td style="text-align:right;" class="negative">-0.34%</td>
+            <td style="text-align:right;">+0.43%</td>
+            <td style="text-align:right;" class="negative">-0.77%</td>
+        </tr><tr class="subtotal-row">
+        <td>Sub Total — Private Market</td>
+        <td style="text-align:right;">41%</td>
+        <td style="text-align:right;">41%</td>
+        <td style="text-align:right;" class="positive">+0.61%</td>
+        <td style="text-align:right;">-0.85%</td>
+        <td style="text-align:right;" class="positive">+1.46%</td>
+    </tr><tr style="font-style: italic; color: #666666;">
+        <td>Leverage Overlay</td>
+        <td style="text-align:right;">-5%</td>
+        <td style="text-align:right;">-5%</td>
+        <td style="text-align:right;">—</td>
+        <td style="text-align:right;">—</td>
+        <td style="text-align:right;">—</td>
+    </tr><tr class="total-row">
+        <td>Total (Σ W×R) <sup>1</sup></td>
+        <td style="text-align:right;">100%</td>
+        <td style="text-align:right;">100%</td>
+        <td style="text-align:right;" class="positive">+0.65%</td>
+        <td style="text-align:right;">-0.55%</td>
+        <td style="text-align:right;" class="positive">+1.20%</td>
+    </tr><tr class="total-row">
+        <td>Portfolio (TWR) <sup>2</sup></td>
+        <td style="text-align:right;">100%</td>
+        <td style="text-align:right;">100%</td>
+        <td style="text-align:right;" class="positive">+0.62%</td>
+        <td style="text-align:right;">-0.39%</td>
+        <td style="text-align:right;" class="positive">+1.01%</td>
+    </tr></tbody>
+                </table>
+                </div>
+                <div class="footnotes">
+                    <p><sup>1</sup> Weighted sum of asset class returns (arithmetic)</p>
+                    <p><sup>2</sup> Time-Weighted Return with daily compounding (official)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Portfolio-Level Attribution -->
+    <div class="section">
+        <div class="section-header">Portfolio-Level Attribution</div>
+        <div class="section-body grid-2">
+            <div class="card">
+                <div class="card-title">Brinson Attribution (bps)</div>
+                <div id="chart-brinson-attribution" style="height:440px;"></div>
+            </div>
+            <div class="card">
+                <div class="card-title">Attribution Detail by Asset Class</div>
+                <div style="overflow-x:auto;">
+                <table>
+                    <thead><tr>
+                        <th>Asset Class</th>
+                        <th style="text-align:right;">Allocation</th>
+                        <th style="text-align:right;">Selection</th>
+                        <th style="text-align:right;">Interaction</th>
+                        <th style="text-align:right;">Total</th>
+                    </tr></thead>
+                    <tbody><tr>
+            <td>Public DM Equity</td>
+            <td style="text-align:right;" class="negative">-4.0</td>
+            <td style="text-align:right;" class="negative">-78.3</td>
+            <td style="text-align:right;" class="positive">+4.3</td>
+            <td style="text-align:right;" class="negative">-77.9</td>
+        </tr><tr>
+            <td>Public EM Equity</td>
+            <td style="text-align:right;" class="negative">-10.8</td>
+            <td style="text-align:right;" class="positive">+42.6</td>
+            <td style="text-align:right;" class="positive">+8.5</td>
+            <td style="text-align:right;" class="positive">+40.4</td>
+        </tr><tr>
+            <td>Hedge Funds</td>
+            <td style="text-align:right;" class="negative">-0.0</td>
+            <td style="text-align:right;" class="positive">+18.9</td>
+            <td style="text-align:right;" class="negative">+0.0</td>
+            <td style="text-align:right;" class="positive">+18.9</td>
+        </tr><tr>
+            <td>Long Bonds</td>
+            <td style="text-align:right;" class="negative">+0.0</td>
+            <td style="text-align:right;" class="negative">-19.0</td>
+            <td style="text-align:right;" class="negative">-0.0</td>
+            <td style="text-align:right;" class="negative">-19.0</td>
+        </tr><tr>
+            <td>Universe Bonds</td>
+            <td style="text-align:right;" class="negative">-0.5</td>
+            <td style="text-align:right;" class="negative">-3.3</td>
+            <td style="text-align:right;" class="positive">+0.4</td>
+            <td style="text-align:right;" class="negative">-3.3</td>
+        </tr><tr>
+            <td>Corporate Bonds</td>
+            <td style="text-align:right;" class="positive">+1.1</td>
+            <td style="text-align:right;" class="positive">+20.8</td>
+            <td style="text-align:right;" class="positive">+2.1</td>
+            <td style="text-align:right;" class="positive">+23.9</td>
+        </tr><tr>
+            <td>Multi-Asset Credit</td>
+            <td style="text-align:right;" class="negative">+0.0</td>
+            <td style="text-align:right;" class="negative">-23.1</td>
+            <td style="text-align:right;" class="negative">-0.0</td>
+            <td style="text-align:right;" class="negative">-23.1</td>
+        </tr><tr>
+            <td>Private Assets (Agg.)</td>
+            <td style="text-align:right;" class="negative">+0.0</td>
+            <td style="text-align:right;" class="positive">+146.2</td>
+            <td style="text-align:right;" class="negative">+0.0</td>
+            <td style="text-align:right;" class="positive">+146.2</td>
+        </tr><tr class="total-row">
+            <td>Total</td>
+            <td style="text-align:right;" class="negative">-14.1</td>
+            <td style="text-align:right;" class="positive">+104.8</td>
+            <td style="text-align:right;" class="positive">+15.4</td>
+            <td style="text-align:right;" class="positive">+106.0</td>
+        </tr></tbody>
+                </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Equity Attribution -->
+    <div class="section">
+        <div class="section-header">Equity Attribution</div>
+        <div class="section-body grid-2">
+            <div class="card">
+                <div class="card-title">Region Attribution — DM & EM Equity (bps)</div>
+                <div id="chart-equity-region" style="height:420px;"></div>
+            </div>
+            <div class="card">
+                <div class="card-title">Sector Attribution — DM & EM Equity (bps)</div>
+                <div id="chart-equity-sector" style="height:420px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Equity Factor Attribution -->
+    <div class="section">
+        <div class="section-header">Equity Factor Attribution</div>
+        <div class="section-body grid-2">
+            <div class="card">
+                <div class="card-title">Factor Contribution (bps)</div>
+                <div id="chart-equity-factors" style="height:350px;"></div>
+            </div>
+            <div class="card">
+                <div class="card-title">Factor Detail</div>
+                <table>
+                    <thead><tr>
+                        <th>Factor</th>
+                        <th style="text-align:right;">bps</th>
+                        <th style="text-align:right;">% of Active</th>
+                    </tr></thead>
+                    <tbody><tr>
+            <td>Beta</td>
+            <td style="text-align:right;" class="negative">-12.0</td>
+            <td style="text-align:right;">11.7%</td>
+        </tr><tr>
+            <td>Momentum</td>
+            <td style="text-align:right;" class="positive">+18.0</td>
+            <td style="text-align:right;">-17.5%</td>
+        </tr><tr>
+            <td>Value</td>
+            <td style="text-align:right;" class="negative">-15.0</td>
+            <td style="text-align:right;">14.6%</td>
+        </tr><tr>
+            <td>Size</td>
+            <td style="text-align:right;" class="positive">+6.0</td>
+            <td style="text-align:right;">-5.8%</td>
+        </tr><tr>
+            <td>Quality</td>
+            <td style="text-align:right;" class="positive">+10.0</td>
+            <td style="text-align:right;">-9.7%</td>
+        </tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fixed Income Attribution -->
+    <div class="section">
+        <div class="section-header">Fixed Income Attribution</div>
+        <div class="section-body grid-2">
+            <div class="card">
+                <div class="card-title">FI Attribution Breakdown (bps)</div>
+                <div id="chart-fi-attribution" style="height:350px;"></div>
+            </div>
+            <div class="card">
+                <div class="card-title">FI Attribution Detail</div>
+                <table>
+                    <thead><tr>
+                        <th>Asset Class</th>
+                        <th style="text-align:right;">Carry</th>
+                        <th style="text-align:right;">Curve</th>
+                        <th style="text-align:right;">Credit</th>
+                    </tr></thead>
+                    <tbody><tr>
+                <td>Long Bonds</td>
+                <td style="text-align:right;">+0.32%</td>
+                <td style="text-align:right;" class="negative">-0.03%</td>
+                <td style="text-align:right;" class="negative">-0.18%</td>
+            </tr><tr>
+                <td>Universe Bonds</td>
+                <td style="text-align:right;">+0.17%</td>
+                <td style="text-align:right;" class="negative">-0.35%</td>
+                <td style="text-align:right;" class="positive">+0.23%</td>
+            </tr><tr>
+                <td>Corporate Bonds</td>
+                <td style="text-align:right;">+0.20%</td>
+                <td style="text-align:right;" class="negative">-0.41%</td>
+                <td style="text-align:right;" class="positive">+3.35%</td>
+            </tr><tr>
+                <td>Multi-Asset Credit</td>
+                <td style="text-align:right;">+0.27%</td>
+                <td style="text-align:right;" class="negative">-0.15%</td>
+                <td style="text-align:right;" class="negative">-4.01%</td>
+            </tr><tr>
+                <td>Private Credit</td>
+                <td style="text-align:right;">+0.24%</td>
+                <td style="text-align:right;" class="negative">-0.21%</td>
+                <td style="text-align:right;" class="positive">+3.40%</td>
+            </tr><tr class="total-row">
+            <td>TOTAL</td>
+            <td style="text-align:right;">+1.20%</td>
+            <td style="text-align:right;" class="negative">-1.15%</td>
+            <td style="text-align:right;" class="positive">+2.79%</td>
+        </tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manager Quality Check -->
+    <div class="section">
+        <div class="section-header">Manager Quality Check</div>
+        <div class="section-body grid-1">
+            <div class="card">
+                <div class="card-title">Peer Group Summary</div>
+                <div style="overflow-x:auto;">
+                <table>
+                    <thead><tr>
+                        <th>Strategy / Asset Class</th>
+                        <th style="text-align:center;">Portfolio Return</th>
+                        <th style="text-align:center;">Peer Median</th>
+                        <th style="text-align:center;">Excess vs Median</th>
+                        <th style="text-align:center;"># Managers</th>
+                        <th style="text-align:center;">Volatility</th>
+                        <th style="text-align:center;">Tracking Error</th>
+                        <th style="text-align:center;">Quartile</th>
+                        <th style="text-align:center;">Watchlist Flag</th>
+                    </tr></thead>
+                    <tbody><tr>
+            <td>Developed Market Equity</td>
+            <td style="text-align:center;" class="negative">-0.39%</td>
+            <td style="text-align:center;">-0.28%</td>
+            <td style="text-align:center;" class="negative">-0.11%</td>
+            <td style="text-align:center;">35</td>
+            <td style="text-align:center;">5.26%</td>
+            <td style="text-align:center;">1.41%</td>
+            <td style="text-align:center;"><span style="color:#E3EA7A;font-weight:600;">Q3</span></td>
+            <td style="text-align:center;"><span style="color:#10B981;font-weight:600;">✓ OK</span></td>
+        </tr><tr>
+            <td>Emerging Market Equity</td>
+            <td style="text-align:center;" class="negative">-2.26%</td>
+            <td style="text-align:center;">-1.75%</td>
+            <td style="text-align:center;" class="negative">-0.51%</td>
+            <td style="text-align:center;">40</td>
+            <td style="text-align:center;">11.34%</td>
+            <td style="text-align:center;">1.78%</td>
+            <td style="text-align:center;"><span style="color:#9FD7CD;font-weight:600;">Q2</span></td>
+            <td style="text-align:center;"><span style="color:#E3EA7A;font-weight:600;">● MONITOR</span></td>
+        </tr><tr>
+            <td>Absolute Return</td>
+            <td style="text-align:center;" class="positive">+0.96%</td>
+            <td style="text-align:center;">+0.84%</td>
+            <td style="text-align:center;" class="positive">+0.12%</td>
+            <td style="text-align:center;">20</td>
+            <td style="text-align:center;">13.49%</td>
+            <td style="text-align:center;">1.78%</td>
+            <td style="text-align:center;"><span style="color:#9FD7CD;font-weight:600;">Q2</span></td>
+            <td style="text-align:center;"><span style="color:#10B981;font-weight:600;">✓ OK</span></td>
+        </tr><tr>
+            <td>Long Duration Fixed Income</td>
+            <td style="text-align:center;" class="positive">+0.10%</td>
+            <td style="text-align:center;">+0.07%</td>
+            <td style="text-align:center;" class="positive">+0.03%</td>
+            <td style="text-align:center;">25</td>
+            <td style="text-align:center;">17.96%</td>
+            <td style="text-align:center;">2.30%</td>
+            <td style="text-align:center;"><span style="color:#9FD7CD;font-weight:600;">Q2</span></td>
+            <td style="text-align:center;"><span style="color:#10B981;font-weight:600;">✓ OK</span></td>
+        </tr><tr>
+            <td>Core Fixed Income</td>
+            <td style="text-align:center;" class="positive">+0.05%</td>
+            <td style="text-align:center;">+0.68%</td>
+            <td style="text-align:center;" class="negative">-0.63%</td>
+            <td style="text-align:center;">35</td>
+            <td style="text-align:center;">12.08%</td>
+            <td style="text-align:center;">2.10%</td>
+            <td style="text-align:center;"><span style="color:#9FD7CD;font-weight:600;">Q2</span></td>
+            <td style="text-align:center;"><span style="color:#E3EA7A;font-weight:600;">● MONITOR</span></td>
+        </tr><tr>
+            <td>Credit</td>
+            <td style="text-align:center;" class="positive">+3.15%</td>
+            <td style="text-align:center;">+3.73%</td>
+            <td style="text-align:center;" class="negative">-0.58%</td>
+            <td style="text-align:center;">20</td>
+            <td style="text-align:center;">13.04%</td>
+            <td style="text-align:center;">2.10%</td>
+            <td style="text-align:center;"><span style="color:#E3EA7A;font-weight:600;">Q3</span></td>
+            <td style="text-align:center;"><span style="color:#E3EA7A;font-weight:600;">● MONITOR</span></td>
+        </tr><tr>
+            <td>Multi-Asset Credit</td>
+            <td style="text-align:center;" class="negative">-3.89%</td>
+            <td style="text-align:center;">-4.42%</td>
+            <td style="text-align:center;" class="positive">+0.53%</td>
+            <td style="text-align:center;">25</td>
+            <td style="text-align:center;">12.67%</td>
+            <td style="text-align:center;">1.58%</td>
+            <td style="text-align:center;"><span style="color:#10B981;font-weight:600;">Q1</span></td>
+            <td style="text-align:center;"><span style="color:#10B981;font-weight:600;">✓ OK</span></td>
+        </tr></tbody>
+                </table>
+                </div>
+                <div class="footnotes">
+                    <p>Quartile ranking: Q1 = top 25% (best performers), Q4 = bottom 25%. Based on peer universe comparison.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monitoring & Governance -->
+    <div class="section">
+        <div class="section-header">Monitoring & Governance</div>
+        <div class="section-body grid-1">
+            <div class="card">
+                <div class="card-title">Manager Monitoring</div>
+                <div style="overflow-x:auto;">
+                <table style="table-layout:fixed; width:100%;">
+                    <colgroup>
+                        <col style="width:22%;">
+                        <col style="width:18%;">
+                        <col style="width:10%;">
+                        <col style="width:12%;">
+                        <col style="width:20%;">
+                        <col style="width:18%;">
+                    </colgroup>
+                    <thead><tr>
+                        <th>Manager</th>
+                        <th>Asset Class</th>
+                        <th style="text-align:center;">Rank</th>
+                        <th style="text-align:center;">Status</th>
+                        <th>Trigger</th>
+                        <th>Last Review</th>
+                    </tr></thead>
+                    <tbody><tr>
+            <td>Fidelity Investments</td>
+            <td>Public DM Equity</td>
+            <td style="text-align:center;">5/10</td>
+            <td style="text-align:center;"><span style="color:#E3EA7A;">⚠ WATCH</span></td>
+            <td>Performance < -0.5%</td>
+            <td>2024-11-15</td>
+        </tr><tr>
+            <td>Capital Group</td>
+            <td>Public DM Equity</td>
+            <td style="text-align:center;">7/10</td>
+            <td style="text-align:center;"><span style="color:#10B981;">✓ OK</span></td>
+            <td>None</td>
+            <td>2024-10-20</td>
+        </tr><tr>
+            <td>MFS Investment Management</td>
+            <td>Public DM Equity</td>
+            <td style="text-align:center;">8/10</td>
+            <td style="text-align:center;"><span style="color:#E3EA7A;">⚠ WATCH</span></td>
+            <td>Performance < -0.5%</td>
+            <td>2024-12-01</td>
+        </tr><tr>
+            <td>Lazard Asset Management</td>
+            <td>Public EM Equity</td>
+            <td style="text-align:center;">5/10</td>
+            <td style="text-align:center;"><span style="color:#EF4444;">✗ REVIEW</span></td>
+            <td>Performance < -2%</td>
+            <td>2024-11-15</td>
+        </tr><tr>
+            <td>Templeton EM Group</td>
+            <td>Public EM Equity</td>
+            <td style="text-align:center;">10/10</td>
+            <td style="text-align:center;"><span style="color:#EF4444;">✗ REVIEW</span></td>
+            <td>Performance < -2%</td>
+            <td>2024-09-30</td>
+        </tr><tr>
+            <td>Bridgewater Associates</td>
+            <td>Hedge Funds</td>
+            <td style="text-align:center;">2/10</td>
+            <td style="text-align:center;"><span style="color:#10B981;">✓ OK</span></td>
+            <td>None</td>
+            <td>2024-12-01</td>
+        </tr><tr>
+            <td>AQR Capital Management</td>
+            <td>Hedge Funds</td>
+            <td style="text-align:center;">8/10</td>
+            <td style="text-align:center;"><span style="color:#10B981;">✓ OK</span></td>
+            <td>None</td>
+            <td>2024-11-15</td>
+        </tr><tr>
+            <td>PIMCO</td>
+            <td>Long Bonds</td>
+            <td style="text-align:center;">7/10</td>
+            <td style="text-align:center;"><span style="color:#10B981;">✓ OK</span></td>
+            <td>None</td>
+            <td>2024-11-15</td>
+        </tr><tr>
+            <td>BlackRock Fixed Income</td>
+            <td>Long Bonds</td>
+            <td style="text-align:center;">1/10</td>
+            <td style="text-align:center;"><span style="color:#10B981;">✓ OK</span></td>
+            <td>None</td>
+            <td>2024-10-20</td>
+        </tr><tr>
+            <td>TD Asset Management</td>
+            <td>Universe Bonds</td>
+            <td style="text-align:center;">3/10</td>
+            <td style="text-align:center;"><span style="color:#10B981;">✓ OK</span></td>
+            <td>None</td>
+            <td>2024-11-15</td>
+        </tr><tr>
+            <td>Addenda Capital</td>
+            <td>Universe Bonds</td>
+            <td style="text-align:center;">6/10</td>
+            <td style="text-align:center;"><span style="color:#10B981;">✓ OK</span></td>
+            <td>None</td>
+            <td>2024-12-01</td>
+        </tr><tr>
+            <td>Manulife Investment Mgmt</td>
+            <td>Corporate Bonds</td>
+            <td style="text-align:center;">2/10</td>
+            <td style="text-align:center;"><span style="color:#10B981;">✓ OK</span></td>
+            <td>None</td>
+            <td>2024-11-15</td>
+        </tr><tr>
+            <td>Sun Life Capital Mgmt</td>
+            <td>Corporate Bonds</td>
+            <td style="text-align:center;">7/10</td>
+            <td style="text-align:center;"><span style="color:#10B981;">✓ OK</span></td>
+            <td>None</td>
+            <td>2024-10-20</td>
+        </tr><tr>
+            <td>Beutel Goodman</td>
+            <td>Corporate Bonds</td>
+            <td style="text-align:center;">5/10</td>
+            <td style="text-align:center;"><span style="color:#10B981;">✓ OK</span></td>
+            <td>None</td>
+            <td>2024-09-30</td>
+        </tr><tr>
+            <td>PGIM Fixed Income</td>
+            <td>Multi-Asset Credit</td>
+            <td style="text-align:center;">3/10</td>
+            <td style="text-align:center;"><span style="color:#EF4444;">✗ REVIEW</span></td>
+            <td>Performance < -2%</td>
+            <td>2024-11-15</td>
+        </tr><tr>
+            <td>DoubleLine Capital</td>
+            <td>Multi-Asset Credit</td>
+            <td style="text-align:center;">1/10</td>
+            <td style="text-align:center;"><span style="color:#EF4444;">✗ REVIEW</span></td>
+            <td>Performance < -2%</td>
+            <td>2024-12-01</td>
+        </tr></tbody>
+                </table>
+                </div>
+                <div class="footnotes">
+                    <p><strong>Rank</strong>: Manager performance score within peer strategy (1–10, 10 = best). Assessed quarterly using risk-adjusted returns, style consistency and tracking error.</p>
+                    <p><strong>Status</strong>: ✓ OK = no action needed | ⚠ WATCH = under observation (performance &lt; −0.5%) | ✗ REVIEW = formal review triggered (performance &lt; −2%).</p>
+                    <p><strong>Trigger</strong>: Specific threshold that caused the Status change (e.g. Performance &lt; −2%). "None" if Status is OK.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls & Reconciliation -->
+    <div class="section">
+        <div class="section-header">Controls & Reconciliation</div>
+        <div class="section-body grid-1">
+            <div class="card">
+                <div class="card-title">Data Quality & Reconciliation Checks
+                    <span style="float:right;font-size:0.9rem;font-weight:600;"
+                          class="negative">WARN (5/6 passed)</span>
+                </div>
+                <div style="overflow-x:auto;">
+                <table>
+                    <thead><tr>
+                        <th style="width:10%;">ID</th>
+                        <th style="width:25%;">Check</th>
+                        <th style="width:10%;text-align:center;">Status</th>
+                        <th style="width:55%;">Details</th>
+                    </tr></thead>
+                    <tbody><tr>
+            <td style="font-family:monospace;font-size:0.8rem;">CTRL-001</td>
+            <td>Data Completeness</td>
+            <td style="text-align:center;"><span style="color:#10B981;font-weight:600;">✓ PASS</span></td>
+            <td style="font-size:0.85rem;color:#666666;">11 asset classes populated</td>
+        </tr><tr>
+            <td style="font-family:monospace;font-size:0.8rem;">CTRL-002</td>
+            <td>Return Reasonability</td>
+            <td style="text-align:center;"><span style="color:#10B981;font-weight:600;">✓ PASS</span></td>
+            <td style="font-size:0.85rem;color:#666666;">Portfolio return: 0.62%</td>
+        </tr><tr>
+            <td style="font-family:monospace;font-size:0.8rem;">CTRL-003</td>
+            <td>Benchmark Data Verification</td>
+            <td style="text-align:center;"><span style="color:#10B981;font-weight:600;">✓ PASS</span></td>
+            <td style="font-size:0.85rem;color:#666666;">All 11 benchmarks verified against external sources</td>
+        </tr><tr>
+            <td style="font-family:monospace;font-size:0.8rem;">CTRL-004</td>
+            <td>Weight Reconciliation</td>
+            <td style="text-align:center;"><span style="color:#10B981;font-weight:600;">✓ PASS</span></td>
+            <td style="font-size:0.85rem;color:#666666;">Gross: 105.0%, Net: 100.0%</td>
+        </tr><tr>
+            <td style="font-family:monospace;font-size:0.8rem;">CTRL-005</td>
+            <td>Attribution Reconciliation</td>
+            <td style="text-align:center;"><span style="color:#E3EA7A;font-weight:600;">⚠ WARN</span></td>
+            <td style="font-size:0.85rem;color:#666666;">Difference: 5.3 bps</td>
+        </tr><tr>
+            <td style="font-family:monospace;font-size:0.8rem;">CTRL-006</td>
+            <td>FX Exposure Validation</td>
+            <td style="text-align:center;"><span style="color:#10B981;font-weight:600;">✓ PASS</span></td>
+            <td style="font-size:0.85rem;color:#666666;">USD: 45% hedged, EUR: 60% hedged, JPY: 80% hedged</td>
+        </tr></tbody>
+                </table>
+                </div>
+                <div class="footnotes" style="margin-top:8px;">
+                    <p><strong>Attribution Reconciliation</strong>: Active Return = +100.7 bps | Attribution Total = +106.0 bps | Residual = -5.3 bps</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Footer -->
+<div class="footer">
+    <strong>Public Markets Analytics Dashboard</strong> &nbsp;|&nbsp; Demo Project by Eva Yu<br>
+    Built with Python, Pandas, NumPy, Plotly &nbsp;|&nbsp; Data is simulated for demonstration
+</div>
+
+<!-- ═══════ JavaScript ═══════ -->
+<script>
+    var plotConfig = { responsive: true, displayModeBar: false };
+
+    // ── Performance Trend Chart (Monthly Return) ──
+    Plotly.newPlot('chart-performance-trend', [
+        {
+            x: ["Jan '24", "Feb '24", "Mar '24", "Apr '24", "May '24", "Jun '24", "Jul '24", "Aug '24", "Sep '24", "Oct '24", "Nov '24", "Dec '24", "Jan '25"],
+            y: [1.25, -1.51, 0.01, 1.22, 1.79, 0.25, -0.23, -0.07, 0.32, -1.02, 0.28, 3.68, 0.62],
+            type: 'scatter', mode: 'lines+markers',
+            name: 'Portfolio',
+            line: {color: '#E02826', width: 2.5},
+            marker: {size: 5}
+        },
+        {
+            x: ["Jan '24", "Feb '24", "Mar '24", "Apr '24", "May '24", "Jun '24", "Jul '24", "Aug '24", "Sep '24", "Oct '24", "Nov '24", "Dec '24", "Jan '25"],
+            y: [-0.01, -0.29, -0.42, 0.11, 1.72, 0.08, -1.95, -0.8, -0.86, -0.27, 0.92, 1.05, -0.39],
+            type: 'scatter', mode: 'lines+markers',
+            name: 'Benchmark',
+            line: {color: '#7A1426', width: 2, dash: 'dash'},
+            marker: {size: 5}
+        }
+    ], {
+        title: false,
+        xaxis: { tickangle: -45 },
+        yaxis: { title: 'Monthly Return (%)', ticksuffix: '%' },
+        showlegend: true,
+        legend: { orientation: 'h', y: 1.12 },
+        margin: {l: 55, r: 20, t: 45, b: 70},
+        plot_bgcolor: '#fff', paper_bgcolor: '#fff',
+        hovermode: 'x unified'
+    }, plotConfig);
+
+    // ── Brinson Attribution (Horizontal Stacked Bar — relative mode) ──
+    Plotly.newPlot('chart-brinson-attribution', [
+        {
+            y: ["Total", "Private Assets (Agg.)", "Multi-Asset Credit", "Corporate Bonds", "Universe Bonds", "Long Bonds", "Hedge Funds", "Public EM Equity", "Public DM Equity"],
+            x: [-14.1, 0.0, 0.0, 1.1, -0.5, 0.0, -0.0, -10.8, -4.0],
+            name: 'Allocation', type: 'bar', orientation: 'h',
+            marker: {color: '#9FD7CD'}
+        },
+        {
+            y: ["Total", "Private Assets (Agg.)", "Multi-Asset Credit", "Corporate Bonds", "Universe Bonds", "Long Bonds", "Hedge Funds", "Public EM Equity", "Public DM Equity"],
+            x: [104.8, 146.20000000000002, -23.1, 20.8, -3.3, -19.0, 18.9, 42.6, -78.3],
+            name: 'Selection', type: 'bar', orientation: 'h',
+            marker: {color: '#E3EA7A'}
+        },
+        {
+            y: ["Total", "Private Assets (Agg.)", "Multi-Asset Credit", "Corporate Bonds", "Universe Bonds", "Long Bonds", "Hedge Funds", "Public EM Equity", "Public DM Equity"],
+            x: [15.4, 0.0, -0.0, 2.1, 0.4, -0.0, 0.0, 8.5, 4.3],
+            name: 'Interaction', type: 'bar', orientation: 'h',
+            marker: {color: '#E02826'}
+        }
+    ], {
+        barmode: 'relative',
+        xaxis: { title: 'bps' },
+        yaxis: { automargin: true },
+        showlegend: true,
+        legend: { orientation: 'h', y: 1.08 },
+        margin: {l: 140, r: 20, t: 35, b: 50},
+        plot_bgcolor: '#fff', paper_bgcolor: '#fff',
+        hovermode: 'y unified'
+    }, plotConfig);
+
+    // ── Asset Allocation Pie (simple donut, Public individual + Private grouped) ──
+    Plotly.newPlot('chart-public-private', [{
+        labels: ["Public DM Equity", "Public EM Equity", "Hedge Funds", "Long Bonds", "Universe Bonds", "Corporate Bonds", "Multi-Asset Credit", "Private Market"],
+        values: [17.0, 6.0, 8.0, 10.0, 7.0, 11.0, 5.0, 41.0],
+        text: ["17%", "6%", "8%", "10%", "7%", "11%", "5%", "41%"],
+        type: 'pie',
+        hole: 0.45,
+        marker: { colors: ["#9FD7CD", "#7CC4B8", "#5AB1A3", "#E3EA7A", "#C8D067", "#B0B85A", "#98A04E", "#7A1426"] },
+        textinfo: 'label+text',
+        textposition: 'outside',
+        textfont: { size: 11 },
+        pull: [0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0],
+        sort: false,
+        hovertemplate: '%{label}<br>%{text}<extra></extra>'
+    }], {
+        showlegend: true,
+        legend: { orientation: 'h', y: -0.05, font: { size: 10 } },
+        margin: {l: 20, r: 20, t: 30, b: 40},
+        annotations: [
+            {
+                text: 'Gross: 105%<br>Leverage: -5%<br><b>Net: 100%</b>',
+                x: 0.5, y: 0.5, showarrow: false,
+                font: { size: 12, color: '#7A1426' }
+            }
+        ],
+        plot_bgcolor: '#fff', paper_bgcolor: '#fff'
+    }, plotConfig);
+
+    // ── Equity Region Attribution (DM + EM, Horizontal Relative) ──
+    Plotly.newPlot('chart-equity-region', [
+        { y: ["EM \u2014 EMEA", "EM \u2014 Latin America", "EM \u2014 Asia", "DM \u2014 Asia Pacific", "DM \u2014 Europe", "DM \u2014 North America"], x: [1.0, 1.0, 4.0, 2.5, 5.0, 7.5], name: 'Allocation', type: 'bar', orientation: 'h', marker: {color: '#9FD7CD'} },
+        { y: ["EM \u2014 EMEA", "EM \u2014 Latin America", "EM \u2014 Asia", "DM \u2014 Asia Pacific", "DM \u2014 Europe", "DM \u2014 North America"], x: [-1.0, -7.5, 16.0, -9.0, -24.0, -42.0], name: 'Selection', type: 'bar', orientation: 'h', marker: {color: '#E3EA7A'} },
+        { y: ["EM \u2014 EMEA", "EM \u2014 Latin America", "EM \u2014 Asia", "DM \u2014 Asia Pacific", "DM \u2014 Europe", "DM \u2014 North America"], x: [-0.3, -0.8, 1.5, 0.8, 1.5, 2.0], name: 'Interaction', type: 'bar', orientation: 'h', marker: {color: '#E02826'} }
+    ], {
+        barmode: 'relative',
+        xaxis: { title: 'bps' },
+        yaxis: { automargin: true },
+        showlegend: true,
+        legend: { orientation: 'h', y: 1.08 },
+        margin: {l: 130, r: 20, t: 30, b: 50},
+        plot_bgcolor: '#fff', paper_bgcolor: '#fff',
+        hovermode: 'y unified'
+    }, plotConfig);
+
+    // ── Equity Sector Attribution (DM + EM, Horizontal Relative) ──
+    Plotly.newPlot('chart-equity-sector', [
+        { y: ["EM \u2014 Energy", "EM \u2014 Materials", "EM \u2014 Consumer", "EM \u2014 Financials", "EM \u2014 Technology", "DM \u2014 Utilities", "DM \u2014 Materials", "DM \u2014 Energy", "DM \u2014 Consumer", "DM \u2014 Industrials", "DM \u2014 Healthcare", "DM \u2014 Financials", "DM \u2014 Technology"], x: [0.5, 1.0, 1.0, 1.5, 2.0, 0.5, 0.8, 1.2, 1.5, 1.8, 2.0, 2.5, 3.5], name: 'Allocation', type: 'bar', orientation: 'h', marker: {color: '#9FD7CD'} },
+        { y: ["EM \u2014 Energy", "EM \u2014 Materials", "EM \u2014 Consumer", "EM \u2014 Financials", "EM \u2014 Technology", "DM \u2014 Utilities", "DM \u2014 Materials", "DM \u2014 Energy", "DM \u2014 Consumer", "DM \u2014 Industrials", "DM \u2014 Healthcare", "DM \u2014 Financials", "DM \u2014 Technology"], x: [-1.0, -1.5, 2.5, 4.0, 12.5, 1.0, -2.5, 3.5, -1.5, -5.0, 6.0, -15.0, -35.0], name: 'Selection', type: 'bar', orientation: 'h', marker: {color: '#E3EA7A'} },
+        { y: ["EM \u2014 Energy", "EM \u2014 Materials", "EM \u2014 Consumer", "EM \u2014 Financials", "EM \u2014 Technology", "DM \u2014 Utilities", "DM \u2014 Materials", "DM \u2014 Energy", "DM \u2014 Consumer", "DM \u2014 Industrials", "DM \u2014 Healthcare", "DM \u2014 Financials", "DM \u2014 Technology"], x: [-0.1, 0.2, -0.3, 0.5, 1.0, -0.4, 0.3, -0.6, -0.3, 0.4, -0.5, 1.2, 2.5], name: 'Interaction', type: 'bar', orientation: 'h', marker: {color: '#E02826'} }
+    ], {
+        barmode: 'relative',
+        xaxis: { title: 'bps' },
+        yaxis: { automargin: true },
+        showlegend: true,
+        legend: { orientation: 'h', y: 1.08 },
+        margin: {l: 130, r: 20, t: 30, b: 50},
+        plot_bgcolor: '#fff', paper_bgcolor: '#fff',
+        hovermode: 'y unified'
+    }, plotConfig);
+
+    // ── Equity Factor Attribution (Horizontal) ──
+    var factorLabels = ["Beta", "Momentum", "Value", "Size", "Quality"];
+    var factorBps = [-12.0, 18.0, -15.0, 6.0, 10.0];
+    Plotly.newPlot('chart-equity-factors', [{
+        y: factorLabels,
+        x: factorBps,
+        type: 'bar',
+        orientation: 'h',
+        marker: { color: factorBps.map(v => v > 0 ? '#9FD7CD' : '#E02826') }
+    }], {
+        xaxis: { title: 'bps' },
+        yaxis: { automargin: true },
+        margin: {l: 100, r: 20, t: 20, b: 50},
+        plot_bgcolor: '#fff', paper_bgcolor: '#fff'
+    }, plotConfig);
+
+    // ── Fixed Income Attribution (Horizontal Relative) ──
+    // Reverse for horizontal bars so top-to-bottom matches table order
+    var fiLabelsRev = ["Private Credit", "Multi-Asset Credit", "Corporate Bonds", "Universe Bonds", "Long Bonds"];
+    Plotly.newPlot('chart-fi-attribution', [
+        { y: fiLabelsRev, x: [0.24, 0.27, 0.2, 0.17, 0.32], name: 'Carry', type: 'bar', orientation: 'h', marker: {color: '#9FD7CD'} },
+        { y: fiLabelsRev, x: [-0.21, -0.15, -0.41, -0.35, -0.03], name: 'Curve', type: 'bar', orientation: 'h', marker: {color: '#E3EA7A'} },
+        { y: fiLabelsRev, x: [3.4, -4.01, 3.35, 0.23, -0.18], name: 'Credit', type: 'bar', orientation: 'h', marker: {color: '#E02826'} }
+    ], {
+        barmode: 'relative',
+        xaxis: { title: 'bps' },
+        yaxis: { automargin: true },
+        showlegend: true,
+        legend: { orientation: 'h', y: 1.08 },
+        margin: {l: 130, r: 20, t: 30, b: 50},
+        plot_bgcolor: '#fff', paper_bgcolor: '#fff',
+        hovermode: 'y unified'
+    }, plotConfig);
+</script>
+</body>
+</html>
